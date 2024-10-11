@@ -44,8 +44,9 @@ public class RubicksCube : MonoBehaviour
         Vector3 rotationAxis = new Vector3(mouseDelta.y * -1, mouseDelta.x, 0);
         float angle = mouseDelta.magnitude;
         Quaternion rotation = new Quaternion(rotationAxis.x * Mathf.Sin(angle / 2f), rotationAxis.y * Mathf.Sin(angle / 2f), rotationAxis.z * Mathf.Sin(angle / 2f), Mathf.Cos(angle / 2f));
+        rotation *= this.transform.rotation;
         if (mouseDelta.magnitude > 0.1f)
-            this.gameObject.transform.rotation = Quaternion.Slerp(this.gameObject.transform.rotation, rotation, Time.deltaTime);
+            this.gameObject.transform.rotation = Quaternion.Slerp(this.transform.rotation, rotation, Time.deltaTime);
         lastMousePos = Input.mousePosition;
     }
 }
