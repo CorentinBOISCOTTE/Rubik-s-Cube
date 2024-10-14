@@ -13,8 +13,10 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    [HideInInspector] public int cubeSize = 3;
-    [HideInInspector] public float zoomSpeed = 500f;
+    public int cubeSize;
+    public float zoomSpeed = 500f;
+    public float minDragSpeed;
+    public float maxDragSpeed;
 
     public void Awake()
     {
@@ -23,19 +25,18 @@ public class GameManager : MonoBehaviour
             Destroy(this);
             return;
         }
-        //DontDestroyOnLoad(this);
         Instance = this;
     }
     
     // Start is called before the first frame update
     void Start()
     {
-        
+        cubeSize = Mathf.Clamp(cubeSize, 2, 10);
     }
 
     // Update is called once per frame
     void Update()
     {
-        
+        cubeSize = Mathf.Clamp(cubeSize, 2, 10);
     }
 }

@@ -39,7 +39,7 @@ Transform:
   - {fileID: 6633345037996071421}
   - {fileID: 8150715346853631266}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 270, z: 0}
 --- !u!33 &8063263139092814741
 MeshFilter:
   m_ObjectHideFlags: 0

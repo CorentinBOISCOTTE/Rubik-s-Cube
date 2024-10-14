@@ -44,3 +44,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fd9bce0d2a0303440bb9f485f08d41d0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  cubePrefab: {fileID: 2071633447860527179, guid: 810d3d710358c3349956f6f9a0ed4c01, type: 3}
