@@ -86,9 +86,9 @@ public class RubicksCube : MonoBehaviour
         {
             foreach (GameObject cube in cubes)
             {
-                cubes.Remove(cube);
                 Destroy(cube);
             }
+            cubes.Clear();
         }
         for (int i = 0; i < nbCubes; i++)
         {
