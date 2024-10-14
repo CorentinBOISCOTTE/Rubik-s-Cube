@@ -18,6 +18,7 @@ public class RubicksCube : MonoBehaviour
     
     private Vector3 lastMousePos;
     private bool isDragging = false;
+    private bool justStartedDragging = false;
 
     // Start is called before the first frame update
     void Start()
@@ -30,7 +31,10 @@ public class RubicksCube : MonoBehaviour
     void Update()
     {
         if (Input.GetMouseButtonDown(1))
+        {
             isDragging = true;
+            justStartedDragging = true;
+        }
         else if (Input.GetMouseButtonUp(1))
             isDragging = false;
         Drag();
@@ -41,12 +45,17 @@ public class RubicksCube : MonoBehaviour
         if (!isDragging)
             return;
         Vector2 mouseDelta = Input.mousePosition - lastMousePos;
+        if (justStartedDragging)
+        {
+            mouseDelta = Vector2.zero;
+            justStartedDragging = false;
+        }
         Vector3 rotationAxis = new Vector3(mouseDelta.y * -1, mouseDelta.x, 0);
-        float angle = mouseDelta.magnitude;
+        float angle = mouseDelta.magnitude * Time.deltaTime * -0.1f;
         Quaternion rotation = new Quaternion(rotationAxis.x * Mathf.Sin(angle / 2f), rotationAxis.y * Mathf.Sin(angle / 2f), rotationAxis.z * Mathf.Sin(angle / 2f), Mathf.Cos(angle / 2f));
         rotation *= this.transform.rotation;
         if (mouseDelta.magnitude > 0.1f)
-            this.gameObject.transform.rotation = Quaternion.Slerp(this.transform.rotation, rotation, Time.deltaTime);
+            this.gameObject.transform.rotation = rotation;
         lastMousePos = Input.mousePosition;
     }
 }
