@@ -42,7 +42,7 @@ public class RubicksCube1 : MonoBehaviour
 
         LoadFacesLists();
         LoadCube();
-
+        ListCubes();
         //CheckListEmpty(faces[1]);
     }
 
@@ -102,6 +102,11 @@ public class RubicksCube1 : MonoBehaviour
             }
         }
 
+    }
+
+    private void ListCubes()
+    {
+        Debug.Log(cubes);
     }
 
     private void CheckListEmpty(List<List<GameObject>> list) 
@@ -232,9 +237,8 @@ public class RubicksCube1 : MonoBehaviour
 
         for (int c = 0; c < nbCubes; c++)
         {
-            for (int v = 0; v < nbCubes * nbCubes * nbFaces; v+=nbCubes)
+            for (int v = 0; v < nbCubes * nbCubes * nbCubes; v+=nbCubes)
             {
-                Debug.Log((cubes[v + c].name));
                 faces[2][c].Add(cubes[v + c]);
             }
                 
