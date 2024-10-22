@@ -43,7 +43,7 @@ public class RubicksCube1 : MonoBehaviour
 
         LoadFacesLists();
         LoadCube();
-        ListCubes();
+        
         //CheckListEmpty(faces[1]);
     }
 
@@ -73,27 +73,28 @@ public class RubicksCube1 : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Keypad4))
         {
-            RotateFace(faces[2][1], new Vector3(0, 0, 1), 90);
+            RotateFace(faces[1][0], new Vector3(0, 1, 0), 90);
         }
 
         if (Input.GetKeyDown(KeyCode.Keypad5))
         {
-            RotateFace(faces[2][1], new Vector3(0, 0, 1), -90);
+            RotateFace(faces[1][0], new Vector3(0, 1, 0), -90);
         }
 
         if (Input.GetKeyDown(KeyCode.Keypad8))
         {
-            RotateFace(faces[1][2], new Vector3(0, 1, 0), 90);
+            RotateFace(faces[0][0], new Vector3(1, 0, 0), 90);
         }
 
         if (Input.GetKeyDown(KeyCode.Keypad7))
         {
-            RotateFace(faces[1][2], new Vector3(0, 1, 0), -90);
+            RotateFace(faces[0][0], new Vector3(1, 0, 0), -90);
         }
     }
 
     private void LoadFacesLists()
     {
+        faces.Clear();
         for (int i = 0; i < nbFaces; i++)
         {
             faces.Add(new List<List<GameObject>>());
@@ -113,15 +114,58 @@ public class RubicksCube1 : MonoBehaviour
         }
     }
 
+    private void ReloadFaceTables()
+    {
+        for (int i = 0; i < nbCubes; i++)
+        {
+            for (int j = 0; j < sizeFaces; j++)
+            {
+                faces[0][i].Add(cubes[j + i*sizeFaces]);
+
+            }
+        }
+
+
+        for (int f = 0; f < nbCubes; f++)
+        {
+            for (int y = 0; y < nbCubes; y++)
+            {
+                for (int z = 0; z < nbCubes; z++)
+                {
+                    faces[1][f].Add(faces[0][y][z + f * nbCubes]);
+                }
+
+            }
+        }
+
+        for (int c = 0; c < nbCubes; c++)
+        {
+            for (int v = 0; v < nbCubes * sizeFaces; v += nbCubes)
+            {
+                faces[2][c].Add(cubes[v + c]);
+            }
+
+        }
+    }
+
     private void ReArrangeCubes()
     {
+        List<GameObject> cubesTMP = new List<GameObject>();
         for (int c = 0; c < cubes.Count; c++)
         {
-            Vector3 tmp = cubes[c].transform.position;
-            tmp.x = Mathf.Round(cubes[c].transform.position.x);
-            cubes[c].transform.position = tmp;
-            //Debug.Log(cubes[c].name);
+            for (int t = 0; t < cubes.Count; t++)
+            {
+                if (anchors[c].transform.localPosition == cubes[t].transform.localPosition)
+                {
+                    cubesTMP.Add(cubes[t]);
+                }
+            }
         }
+        cubes = cubesTMP;
+        ListCubes();
+        LoadFacesLists();
+        ReloadFaceTables();
+
     }
 
     private void CheckListEmpty(List<List<GameObject>> list) 
@@ -184,7 +228,7 @@ public class RubicksCube1 : MonoBehaviour
 
         for (int index = 0; index < _list.Count; index++)
         {
-            Debug.Log(_list[index].name);
+            //Debug.Log(_list[index].name);
 
             Transform rootTransform = _list[index].transform.parent;
             //Vector3 relativePos = _list[index].transform.position - rootTransform.position;
@@ -195,7 +239,7 @@ public class RubicksCube1 : MonoBehaviour
             //Vector3 localPos = _list[index].transform.localPosition;
             _list[index].transform.rotation = rootTransform.rotation * finalQuaternion * Quaternion.Inverse(rootTransform.rotation) * _list[index].transform.rotation;
         }
-        //ReArrangeCubes();
+        ReArrangeCubes();
     }
 
     private void LoadCube()
