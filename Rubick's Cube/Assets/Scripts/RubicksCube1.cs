@@ -62,22 +62,22 @@ public class RubicksCube1 : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Keypad1))
         {
-            RotateFace(faces[1][0], new Vector3(0, 1, 0), 90);
+            RotateFace(faces[2][0], new Vector3(0, 0, 1), 90);
         }
 
         if (Input.GetKeyDown(KeyCode.Keypad2))
         {
-            RotateFace(faces[1][0], new Vector3(0, 1, 0), -90);
+            RotateFace(faces[2][0], new Vector3(0, 0, 1), -90);
         }
 
         if (Input.GetKeyDown(KeyCode.Keypad4))
         {
-            RotateFace(faces[1][1], new Vector3(0, 1, 0), 90);
+            RotateFace(faces[2][1], new Vector3(0, 0, 1), 90);
         }
 
         if (Input.GetKeyDown(KeyCode.Keypad5))
         {
-            RotateFace(faces[1][1], new Vector3(0, 1, 0), -90);
+            RotateFace(faces[2][1], new Vector3(0, 0, 1), -90);
         }
 
         if (Input.GetKeyDown(KeyCode.Keypad8))
@@ -218,27 +218,28 @@ public class RubicksCube1 : MonoBehaviour
         }
 
 
-        int timesC = 0;
         for (int f = 0; f < nbCubes; f++)
         {
-            for (int i = 0; i < nbCubes; i++) // faces[1][i]
+            for (int y = 0; y < nbCubes; y++)
             {
-
-                for (int y = 0; y < nbCubes; y++)
+                for (int z = 0; z < nbCubes; z++)
                 {
-                    for (int z = 0 + i * nbCubes; z < nbCubes; z++)
-                    {
-                        Debug.Log(f.ToString() + " : "+faces[0][y][z + f * nbCubes].name);
-                        faces[1][f].Add(faces[0][y][z + f * nbCubes]);
-                        timesC++;
-                    }
-
-
+                    faces[1][f].Add(faces[0][y][z + f * nbCubes]);
                 }
+
             }
         }
-         
-        Debug.Log(timesC);
+
+        for (int c = 0; c < nbCubes; c++)
+        {
+            for (int v = 0; v < nbCubes * nbCubes * nbFaces; v+=nbCubes)
+            {
+                Debug.Log((cubes[v + c].name));
+                faces[2][c].Add(cubes[v + c]);
+            }
+                
+        }
+
 
 
     }
