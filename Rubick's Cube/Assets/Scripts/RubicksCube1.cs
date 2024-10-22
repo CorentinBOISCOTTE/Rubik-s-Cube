@@ -25,6 +25,7 @@ public class RubicksCube1 : MonoBehaviour
     private bool justStartedDragging = false;
     private int nbCubes;
     private List<GameObject> cubes = new List<GameObject>();
+    private List<GameObject> anchors = new List<GameObject>();
 
     private int nbFaces;
     private int sizeFaces;
@@ -106,7 +107,21 @@ public class RubicksCube1 : MonoBehaviour
 
     private void ListCubes()
     {
-        Debug.Log(cubes);
+        for(int c = 0; c < cubes.Count; c++)
+        {
+            Debug.Log(cubes[c].name);
+        }
+    }
+
+    private void ReArrangeCubes()
+    {
+        for (int c = 0; c < cubes.Count; c++)
+        {
+            Vector3 tmp = cubes[c].transform.position;
+            tmp.x = Mathf.Round(cubes[c].transform.position.x);
+            cubes[c].transform.position = tmp;
+            //Debug.Log(cubes[c].name);
+        }
     }
 
     private void CheckListEmpty(List<List<GameObject>> list) 
@@ -180,6 +195,7 @@ public class RubicksCube1 : MonoBehaviour
             //Vector3 localPos = _list[index].transform.localPosition;
             _list[index].transform.rotation = rootTransform.rotation * finalQuaternion * Quaternion.Inverse(rootTransform.rotation) * _list[index].transform.rotation;
         }
+        //ReArrangeCubes();
     }
 
     private void LoadCube()
@@ -214,6 +230,7 @@ public class RubicksCube1 : MonoBehaviour
                     anchorEmpty.transform.rotation = this.gameObject.transform.rotation;
                     anchorEmpty.transform.parent = this.gameObject.transform;
                     anchornb++;
+                    anchors.Add(anchorEmpty);
                     cubes.Add(cube);
                     faces[0][i].Add(cube);
 
@@ -237,7 +254,7 @@ public class RubicksCube1 : MonoBehaviour
 
         for (int c = 0; c < nbCubes; c++)
         {
-            for (int v = 0; v < nbCubes * nbCubes * nbCubes; v+=nbCubes)
+            for (int v = 0; v < nbCubes * sizeFaces; v+=nbCubes)
             {
                 faces[2][c].Add(cubes[v + c]);
             }
