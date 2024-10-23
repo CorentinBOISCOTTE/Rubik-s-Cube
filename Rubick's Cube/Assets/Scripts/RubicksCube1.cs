@@ -31,6 +31,16 @@ public class RubicksCube1 : MonoBehaviour
     private int sizeFaces;
     private List<List<List<GameObject>>> faces = new List<List<List<GameObject>>>();
 
+    private bool startFaceDrag = false;
+    private bool faceDrag = false;
+    private GameObject draggedCube;
+    private string dragDirection = "";
+    private Vector3 lastMouseDragPos;
+    private string dragAxis = "x";
+    private List<GameObject> draggedFace = new List<GameObject>();
+    private Vector3 previousMousePosition;
+    private Vector3 rotAxis = Vector3.zero;
+
     // Start is called before the first frame update
     void Start()
     {
@@ -43,7 +53,7 @@ public class RubicksCube1 : MonoBehaviour
 
         LoadFacesLists();
         LoadCube();
-        
+        previousMousePosition = Input.mousePosition;
         //CheckListEmpty(faces[1]);
     }
 
@@ -90,6 +100,181 @@ public class RubicksCube1 : MonoBehaviour
         {
             RotateFace(faces[0][0], new Vector3(1, 0, 0), -90);
         }
+
+
+        //Drag Faces
+        if (Input.GetMouseButtonDown(0))
+        {
+            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+            RaycastHit hit;
+
+            if (Physics.Raycast(ray, out hit)) 
+            {
+                GameObject cube = hit.transform.gameObject;
+                if (cube.tag == "CubeR")
+                {
+                    GameObject side = null;
+                    foreach (Transform t in cube.transform)
+                    {
+                        if (side == null)
+                        {
+
+                            side = t.gameObject;
+
+                        }
+                        else if (Vector3.Distance(t.position, hit.point) < Vector3.Distance(side.transform.position, hit.point))
+                        {
+                            side = t.gameObject;
+                        }
+                    }
+                    lastMouseDragPos = Input.mousePosition;
+                    startFaceDrag = true;
+                    draggedCube = cube;
+                    dragDirection = side.name;
+                    Debug.Log(side.name);
+                }
+                
+            }
+        }
+
+        if (faceDrag) 
+        {
+            Vector3 mouseDelta = Input.mousePosition - previousMousePosition;
+
+            previousMousePosition = Input.mousePosition;
+
+            if (mouseDelta.sqrMagnitude > 0.01f)
+            {
+                Vector3 rotationAxis = new Vector3(-mouseDelta.y, mouseDelta.x, 0);
+                float delta = 0;
+                if (dragAxis == "x") { delta = -mouseDelta.x; } else if (dragAxis == "y") { delta = mouseDelta.y; }
+                float rotationAngle = delta * 100 * Time.deltaTime;
+                RotateFace(draggedFace, rotAxis, rotationAngle);
+            }
+        }
+
+        if (Input.GetMouseButtonUp(0))
+        {
+            faceDrag = false;
+            startFaceDrag = false;
+            draggedFace = null;
+            draggedCube = null;
+            dragAxis = "";
+            dragDirection = "";
+            ReArrangeCubes();
+        }
+
+        if (startFaceDrag && faceDrag == false) 
+        {
+            if (Mathf.Abs(lastMouseDragPos.x-Input.mousePosition.x) > 5)
+            {
+                //Dragging X
+                faceDrag = true;
+                Debug.Log("Drag x");
+                dragAxis = "x";
+                SelectDragFace();
+            }
+            else if (Mathf.Abs(lastMouseDragPos.y - Input.mousePosition.y) > 5)
+            {
+                //Draggin Y
+                faceDrag = true;
+                dragAxis = "y";
+                SelectDragFace();
+                Debug.Log("Drag y");
+            }
+        }
+
+    }
+
+    private void SelectDragFace()
+    {
+        int table1 = 0;
+        int table2 = 0;
+
+        if (dragDirection == "Top")
+        {
+            table1 = 0;
+            table2 = 2;
+        }
+        else if (dragDirection == "Bottom")
+        {
+            table1 = 0;
+            table2 = 2;
+        }
+        else if (dragDirection == "Left")
+        {
+            table1 = 1;
+            table2 = 2;
+        }
+        else if (dragDirection == "Right")
+        {
+            table1 = 1;
+            table2 = 2;
+        }
+        else if (dragDirection == "Front")
+        {
+            table1 = 0;
+            table2 = 1;
+        }
+        else if (dragDirection == "Back")
+        {
+            table1 = 1;
+            table2 = 0;
+        }
+
+        for (int y = 0; y < nbCubes; y++) 
+        {
+            if (faces[table1][y].Contains(draggedCube))
+            {
+                if (dragAxis == "x")
+                {
+                    draggedFace = faces[table1][y];
+                    if (table1 == 0)
+                    {
+                        rotAxis = new Vector3(1, 0, 0);
+                    }else if (table1 == 1)
+                    {
+                        rotAxis = new Vector3(0, 1, 0);
+                    }
+                    else if (table1 == 2)
+                    {
+                        rotAxis = new Vector3(0, 0, 1);
+                    }
+                }
+            }
+
+            if (faces[table2][y].Contains(draggedCube))
+            {
+                if (dragAxis == "y")
+                {
+                    draggedFace = faces[table2][y];
+                    if (table2 == 0)
+                    {
+                        rotAxis = new Vector3(1, 0, 0);
+                    }
+                    else if (table2 == 1)
+                    {
+                        rotAxis = new Vector3(0, 1, 0);
+                    }
+                    else if (table2 == 2)
+                    {
+                        rotAxis = new Vector3(0, 0, 1);
+                    }
+                }
+            }
+        }
+
+        foreach(GameObject c in draggedFace)
+        {
+            Debug.Log(c.name);
+        }
+
+
+    }
+
+    private void DragFaces()
+    {
+
     }
 
     private void LoadFacesLists()
@@ -228,18 +413,14 @@ public class RubicksCube1 : MonoBehaviour
 
         for (int index = 0; index < _list.Count; index++)
         {
-            //Debug.Log(_list[index].name);
 
             Transform rootTransform = _list[index].transform.parent;
-            //Vector3 relativePos = _list[index].transform.position - rootTransform.position;
-            //
             Vector3 relativePos = rootTransform.InverseTransformPoint(_list[index].transform.position);
             relativePos = finalQuaternion * relativePos;
             _list[index].transform.position = rootTransform.TransformPoint(relativePos);
-            //Vector3 localPos = _list[index].transform.localPosition;
             _list[index].transform.rotation = rootTransform.rotation * finalQuaternion * Quaternion.Inverse(rootTransform.rotation) * _list[index].transform.rotation;
         }
-        ReArrangeCubes();
+        
     }
 
     private void LoadCube()
