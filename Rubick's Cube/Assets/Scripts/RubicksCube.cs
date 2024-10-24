@@ -24,21 +24,22 @@ public class RubicksCube : MonoBehaviour
     private int nbCubes;
     private List<GameObject> cubes = new List<GameObject>();
 
-    private bool rotationInProgress = false; // Prevents simultaneous face rotations
-    private Vector3 dragAxis; // Axis of rotation based on face being dragged
-    private List<GameObject> layerCubes = new List<GameObject>(); // Cubes in the layer being rotated
-    private Quaternion originalRotation; // Store the original rotation for snapping
+    private bool rotationInProgress = false;
+    private Vector3 dragAxis;
+    private List<GameObject> layerCubes = new List<GameObject>();
+    private Quaternion originalRotation;
     private bool isDraggingFace = false;
-    private GameObject tempParent; // Temp parent for rotating the layer
+    private GameObject tempParent;
+    private bool isSnapping = false;
 
-    [SerializeField] private float rotationSpeed = 100.0f; // Speed of rotation during drag
-    [SerializeField] private float minDragSpeed = 1f; // Minimum drag speed
-    [SerializeField] private float maxDragSpeed = 10f; // Maximum drag speed
+    [SerializeField] private float rotationSpeed = 100.0f;
+    [SerializeField] private float minDragSpeed = 1f;
+    [SerializeField] private float maxDragSpeed = 10f;
     private float accumulatedAngle = 0f;
 
-    [SerializeField] private float snappingSpeed = 5f; // Speed for smooth snapping
-    [SerializeField] private Material highlightMaterial; // Material for highlighting dragged face
-    private Material defaultMaterial; // Store the original material for cubes
+    [SerializeField] private float snappingSpeed = 5f;
+    [SerializeField] private Material highlightMaterial;
+    private Material defaultMaterial;
 
     // Start is called before the first frame update
     void Start()
@@ -53,9 +54,12 @@ public class RubicksCube : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (gameManager.isInMenu)
+            return;
+
         nbCubes = gameManager.cubeSize;
 
-        if (Input.GetMouseButtonDown(0) && !isDragging) // Start face drag
+        if (Input.GetMouseButtonDown(0) && !isDragging && !isSnapping)
         {
             RaycastHit hit;
             Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
@@ -64,18 +68,18 @@ public class RubicksCube : MonoBehaviour
                 StartFaceDrag(hit.collider.gameObject, hit.normal);
             }
         }
-        else if (Input.GetMouseButton(0) && isDraggingFace) // Rotate face with drag
+        else if (Input.GetMouseButton(0) && isDraggingFace)
         {
             Vector2 mouseDelta = Input.mousePosition - lastMousePos;
             RotateFaceWithMouse(mouseDelta);
         }
-        else if (Input.GetMouseButtonUp(0)) // End drag
+        else if (Input.GetMouseButtonUp(0))
         {
             isDraggingFace = false;
             EndFaceDrag();
         }
 
-        if (Input.GetMouseButtonDown(1) && !isDraggingFace)
+        if (Input.GetMouseButtonDown(1) && !isDraggingFace && !isSnapping)
         {
             isDragging = true;
             justStartedDragging = true;
@@ -109,17 +113,18 @@ public class RubicksCube : MonoBehaviour
             float multiplyer = gameManager.maxDragSpeed / mouseDelta.magnitude;
             mouseDelta *= multiplyer;
         }
-        
+
         if (mouseDelta.magnitude > 0.1f)
         {
             Vector3 rotationAxis = new Vector3(mouseDelta.y * -1, mouseDelta.x, 0);
             float angle = mouseDelta.magnitude * Time.deltaTime * -0.1f;
-            Quaternion rotation = new Quaternion(rotationAxis.x * Mathf.Sin(angle / 2f), rotationAxis.y * Mathf.Sin(angle / 2f), rotationAxis.z * Mathf.Sin(angle / 2f), Mathf.Cos(angle / 2f));
+            Quaternion rotation = new Quaternion(rotationAxis.x * Mathf.Sin(angle / 2f),
+                rotationAxis.y * Mathf.Sin(angle / 2f), rotationAxis.z * Mathf.Sin(angle / 2f), Mathf.Cos(angle / 2f));
             this.transform.rotation = rotation * this.transform.rotation;
         }
     }
 
-    private void LoadCube()
+    public void LoadCube()
     {
         this.transform.rotation = Quaternion.identity;
         if (cubes.Count > 0)
@@ -128,6 +133,7 @@ public class RubicksCube : MonoBehaviour
             {
                 Destroy(cube);
             }
+
             cubes.Clear();
         }
 
@@ -138,7 +144,8 @@ public class RubicksCube : MonoBehaviour
                 for (int k = 0; k < nbCubes; k++)
                 {
                     float offset = (nbCubes - 1) / 2.0f;
-                    Vector3 cubePos = this.gameObject.transform.position + new Vector3(i - offset, j - offset, k - offset);
+                    Vector3 cubePos = this.gameObject.transform.position +
+                                      new Vector3(i - offset, j - offset, k - offset);
                     GameObject cube = Instantiate(cubePrefab);
                     cube.transform.position = cubePos;
                     cube.transform.rotation = this.gameObject.transform.rotation;
@@ -154,19 +161,23 @@ public class RubicksCube : MonoBehaviour
         isDraggingFace = true;
         layerCubes.Clear();
 
-        Vector3 localNormal = transform.InverseTransformDirection(normal);
-        DetermineDragAxis(localNormal);
-
+        // Get the clicked cube's local position
         Vector3 clickedPos = clickedCube.transform.localPosition;
-        FindLayerCubes(clickedPos);
 
-        // Store the original material and apply the highlight material
+        // Determine the local drag axis based on the clicked cube's face normal and its position
+        Vector3 localNormal = transform.InverseTransformDirection(normal);
+        DetermineDragAxis(localNormal, clickedPos);  // Pass the clicked position
+
+        // Call the updated FindLayerCubes to select the correct layer, including middle layers
+        FindLayerCubes(clickedPos, localNormal);
+
+        // Store the default material for highlighting
         defaultMaterial = clickedCube.GetComponent<Renderer>().material;
         HighlightLayerCubes(true);
 
-        lastMousePos = Input.mousePosition; // Save the mouse position for delta calculation
+        lastMousePos = Input.mousePosition;
 
-        // Create a temporary parent to rotate the layer
+        // Create a temporary parent object for rotation
         tempParent = new GameObject("TempParent");
         tempParent.transform.position = this.transform.position;
 
@@ -176,60 +187,121 @@ public class RubicksCube : MonoBehaviour
         }
     }
 
-    private void DetermineDragAxis(Vector3 localNormal)
+    private void DetermineDragAxis(Vector3 localNormal, Vector3 clickedPos)
     {
-        if (Mathf.Abs(localNormal.x) > Mathf.Abs(localNormal.y) && Mathf.Abs(localNormal.x) > Mathf.Abs(localNormal.z))
+        float halfSize = (nbCubes - 1) / 2.0f;
+
+        // Determine the drag axis based on the position of the clicked cube
+        if (Mathf.Abs(clickedPos.x) < (halfSize - 0.01f)) // Middle layer check
         {
             dragAxis = Vector3.right * Mathf.Sign(localNormal.x);
         }
-        else if (Mathf.Abs(localNormal.y) > Mathf.Abs(localNormal.x) && Mathf.Abs(localNormal.y) > Mathf.Abs(localNormal.z))
+        else if (Mathf.Abs(clickedPos.y) < (halfSize - 0.01f)) // Middle layer check
         {
             dragAxis = Vector3.up * Mathf.Sign(localNormal.y);
         }
-        else if (Mathf.Abs(localNormal.z) > Mathf.Abs(localNormal.x) && Mathf.Abs(localNormal.z) > Mathf.Abs(localNormal.y))
+        else if (Mathf.Abs(clickedPos.z) < (halfSize - 0.01f)) // Middle layer check
         {
             dragAxis = Vector3.forward * Mathf.Sign(localNormal.z);
         }
-    }
-
-    private void FindLayerCubes(Vector3 clickedPos)
-    {
-        float tolerance = 0.05f;
-        foreach (GameObject cube in cubes)
+        else // For outer layers, default to the normal axis
         {
-            Vector3 localPos = cube.transform.localPosition;
-            if (Mathf.Abs(localPos.x - clickedPos.x) < tolerance && dragAxis == Vector3.right ||
-                Mathf.Abs(localPos.y - clickedPos.y) < tolerance && dragAxis == Vector3.up ||
-                Mathf.Abs(localPos.z - clickedPos.z) < tolerance && dragAxis == Vector3.forward)
+            if (Mathf.Abs(localNormal.x) > Mathf.Abs(localNormal.y) && Mathf.Abs(localNormal.x) > Mathf.Abs(localNormal.z))
             {
-                layerCubes.Add(cube);
+                dragAxis = Vector3.right * Mathf.Sign(localNormal.x);
+            }
+            else if (Mathf.Abs(localNormal.y) > Mathf.Abs(localNormal.x) && Mathf.Abs(localNormal.y) > Mathf.Abs(localNormal.z))
+            {
+                dragAxis = Vector3.up * Mathf.Sign(localNormal.y);
+            }
+            else if (Mathf.Abs(localNormal.z) > Mathf.Abs(localNormal.x) && Mathf.Abs(localNormal.z) > Mathf.Abs(localNormal.y))
+            {
+                dragAxis = Vector3.forward * Mathf.Sign(localNormal.z);
+            }
+            else
+            {
+                dragAxis = Vector3.zero; // Fallback in case of unexpected values
             }
         }
     }
+
+    private void FindLayerCubes(Vector3 clickedPos, Vector3 localNormal)
+    {
+        float tolerance = 0.01f; // Small tolerance to handle floating-point precision issues
+        float halfSize = (nbCubes - 1) / 2.0f;
+
+        foreach (GameObject cube in cubes)
+        {
+            Vector3 localPos = cube.transform.localPosition;
+
+            // Select based on the drag axis
+            if (Mathf.Abs(dragAxis.x) > 0.9f) // X-axis
+            {
+                if (Mathf.Abs(clickedPos.x) < (halfSize - tolerance)) // Middle layer
+                {
+                    if (Mathf.Abs(localPos.x - clickedPos.x) < tolerance)
+                        layerCubes.Add(cube);
+                }
+                else // Outer layer
+                {
+                    if (Mathf.Abs(localPos.x - clickedPos.x) < tolerance)
+                        layerCubes.Add(cube);
+                }
+            }
+            else if (Mathf.Abs(dragAxis.y) > 0.9f) // Y-axis
+            {
+                if (Mathf.Abs(clickedPos.y) < (halfSize - tolerance)) // Middle layer
+                {
+                    if (Mathf.Abs(localPos.y - clickedPos.y) < tolerance)
+                        layerCubes.Add(cube);
+                }
+                else // Outer layer
+                {
+                    if (Mathf.Abs(localPos.y - clickedPos.y) < tolerance)
+                        layerCubes.Add(cube);
+                }
+            }
+            else if (Mathf.Abs(dragAxis.z) > 0.9f) // Z-axis
+            {
+                if (Mathf.Abs(clickedPos.z) < (halfSize - tolerance)) // Middle layer
+                {
+                    if (Mathf.Abs(localPos.z - clickedPos.z) < tolerance)
+                        layerCubes.Add(cube);
+                }
+                else // Outer layer
+                {
+                    if (Mathf.Abs(localPos.z - clickedPos.z) < tolerance)
+                        layerCubes.Add(cube);
+                }
+            }
+        }
+    }
+
 
     private void RotateFaceWithMouse(Vector2 dragDelta)
     {
         if (layerCubes.Count == 0 || tempParent == null) return;
 
         float angle = dragDelta.magnitude * Time.deltaTime * rotationSpeed;
-        if (dragDelta.y < 0f) angle *= -1f; // Invert the angle based on the drag direction
+
+        if (Mathf.Abs(dragDelta.x) < Mathf.Abs(dragDelta.y))
+            angle *= Mathf.Sign(dragDelta.y) * -1f;
+        else
+            angle *= Mathf.Sign(dragDelta.x);
 
         Quaternion rotation = Quaternion.AngleAxis(angle, transform.TransformDirection(dragAxis));
         tempParent.transform.rotation = rotation * tempParent.transform.rotation;
 
-        // Accumulate angle for snapping
         accumulatedAngle += angle;
     }
 
     private void EndFaceDrag()
     {
-        isDraggingFace = false;
-
         if (tempParent != null)
         {
-            SnapToNearest90Degrees(); // Fix applied here
-            HighlightLayerCubes(false); // Remove highlighting
-            Destroy(tempParent);
+            isSnapping = true;
+            SnapToNearest90Degrees();
+            HighlightLayerCubes(false);
         }
     }
 
@@ -237,47 +309,35 @@ public class RubicksCube : MonoBehaviour
     {
         if (layerCubes.Count == 0) return;
 
-        // Calculate the accumulated angle and snap to the nearest 90 degrees
         float snappedAngle = Mathf.Round(accumulatedAngle / 90f) * 90f;
-
-        // Get the final rotation we want to snap to
-        Quaternion targetRotation = Quaternion.AngleAxis(snappedAngle, dragAxis);
-
-        // Start the snapping coroutine to smoothly rotate
+        Vector3 worldAxis = transform.TransformDirection(dragAxis);
+        Quaternion targetRotation = Quaternion.AngleAxis(snappedAngle, worldAxis);
         StartCoroutine(SmoothSnap(targetRotation));
     }
 
     private IEnumerator SmoothSnap(Quaternion targetRotation)
     {
-        // Smoothly rotate the temporary parent to the target rotation
         while (Quaternion.Angle(tempParent.transform.rotation, targetRotation) > 0.1f)
         {
             tempParent.transform.rotation = Quaternion.Lerp(tempParent.transform.rotation, targetRotation, Time.deltaTime * snappingSpeed);
             yield return null;
         }
 
-        // Once the rotation is complete, we snap it to the target rotation to avoid any precision issues
         tempParent.transform.rotation = targetRotation;
 
-        // Now re-parent the cubes back to the Rubik's Cube and make sure their rotation is preserved
         foreach (GameObject cube in layerCubes)
         {
-            // Calculate the world-space rotation before un-parenting
             Quaternion cubeWorldRotation = cube.transform.rotation;
-
-            // Un-parent from tempParent and re-parent to the Rubik's Cube
             cube.transform.SetParent(this.transform, true);
-
-            // Apply the saved world-space rotation to preserve their orientation after re-parenting
             cube.transform.rotation = cubeWorldRotation;
         }
 
-        // Destroy the temporary parent after safely re-parenting all the cubes
         Destroy(tempParent);
-
-        // Reset accumulated angle after snapping
         accumulatedAngle = 0f;
+
+        isSnapping = false;
     }
+
 
     private void HighlightLayerCubes(bool highlight)
     {
@@ -287,5 +347,4 @@ public class RubicksCube : MonoBehaviour
             renderer.material = highlight ? highlightMaterial : defaultMaterial;
         }
     }
-
 }
