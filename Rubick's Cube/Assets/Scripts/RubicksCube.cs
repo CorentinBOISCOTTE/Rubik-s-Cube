@@ -192,19 +192,19 @@ public class RubicksCube : MonoBehaviour
         float halfSize = (nbCubes - 1) / 2.0f;
 
         // Determine the drag axis based on the position of the clicked cube
-        if (Mathf.Abs(clickedPos.x) < (halfSize - 0.01f)) // Middle layer check
+        if (Mathf.Abs(clickedPos.x) < (halfSize - 0.01f)) 
         {
-            dragAxis = Vector3.right * Mathf.Sign(localNormal.x);
+            dragAxis = -1f * Vector3.right * Mathf.Sign(localNormal.x);
         }
-        else if (Mathf.Abs(clickedPos.y) < (halfSize - 0.01f)) // Middle layer check
+        else if (Mathf.Abs(clickedPos.y) < (halfSize - 0.01f))
         {
-            dragAxis = Vector3.up * Mathf.Sign(localNormal.y);
+            dragAxis = -1f * Vector3.up * Mathf.Sign(localNormal.y);
         }
-        else if (Mathf.Abs(clickedPos.z) < (halfSize - 0.01f)) // Middle layer check
+        else if (Mathf.Abs(clickedPos.z) < (halfSize - 0.01f))
         {
-            dragAxis = Vector3.forward * Mathf.Sign(localNormal.z);
+            dragAxis = -1f * Vector3.forward * Mathf.Sign(localNormal.z);
         }
-        else // For outer layers, default to the normal axis
+        else 
         {
             if (Mathf.Abs(localNormal.x) > Mathf.Abs(localNormal.y) && Mathf.Abs(localNormal.x) > Mathf.Abs(localNormal.z))
             {
@@ -220,7 +220,7 @@ public class RubicksCube : MonoBehaviour
             }
             else
             {
-                dragAxis = Vector3.zero; // Fallback in case of unexpected values
+                dragAxis = Vector3.zero;
             }
         }
     }
